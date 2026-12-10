@@ -48,6 +48,25 @@ export function percentPassed(buildResults: BuildResult[]): PassRate | null {
   };
 }
 
+/** Minimum builds with a pass or fail result before a flakiness score is meaningful. */
+export const MIN_FLAKINESS_BUILDS = 5;
+
+export type FlakinessScore =
+  | { status: "insufficient-data"; buildsObserved: number }
+  | { status: "scored"; score: number; flips: number; buildsObserved: number };
+
+function buildOutcome(build: BuildResult): boolean | null {
+  if (build.status === "N/A") {
+    return null;
+  }
+  const failed = (build.totalFailed ?? 0) > 0;
+  const passed = !failed && (build.totalPassed ?? 0) > 0;
+  if (!failed && !passed) {
+    return null;
+  }
+  return passed;
+}
+
 /** How often the result flipped between passing and failing, oldest build first. */
 export function numberOfTransitions(buildResults: BuildResult[]): number {
   let previousPassed: boolean | null = null;
@@ -55,13 +74,8 @@ export function numberOfTransitions(buildResults: BuildResult[]): number {
 
   // Newest build first, so walk backwards to go forward in time.
   for (let i = buildResults.length - 1; i >= 0; i--) {
-    const build = buildResults[i];
-    if (build.status === "N/A") {
-      continue;
-    }
-    const failed = (build.totalFailed ?? 0) > 0;
-    const passed = !failed && (build.totalPassed ?? 0) > 0;
-    if (!failed && !passed) {
+    const passed = buildOutcome(buildResults[i]);
+    if (passed === null) {
       continue;
     }
     if (previousPassed !== null && previousPassed !== passed) {
@@ -70,6 +84,32 @@ export function numberOfTransitions(buildResults: BuildResult[]): number {
     previousPassed = passed;
   }
   return result;
+}
+
+/**
+ * Flakiness score from 0 (never flips) to 1 (flips on every build), or insufficient-data
+ * when fewer than MIN_FLAKINESS_BUILDS ran. Skipped and N/A builds are ignored.
+ */
+export function flakinessScore(buildResults: BuildResult[]): FlakinessScore {
+  let buildsObserved = 0;
+  for (const build of buildResults) {
+    if (buildOutcome(build) !== null) {
+      buildsObserved++;
+    }
+  }
+
+  // Return an explicit status instead of 0 so new tests do not look stable.
+  if (buildsObserved < MIN_FLAKINESS_BUILDS) {
+    return { status: "insufficient-data", buildsObserved };
+  }
+
+  const flips = numberOfTransitions(buildResults);
+  return {
+    status: "scored",
+    score: flips / (buildsObserved - 1),
+    flips,
+    buildsObserved,
+  };
 }
 
 function didNotRun(node: TreeNode): boolean {

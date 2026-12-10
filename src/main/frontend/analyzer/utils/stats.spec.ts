@@ -6,8 +6,10 @@ import {
   aggregate,
   aggregateGroups,
   combinedStatus,
+  flakinessScore,
   flattenTree,
   isNewFailure,
+  MIN_FLAKINESS_BUILDS,
   numberOfTransitions,
   percentPassed,
   worstTests,
@@ -63,6 +65,119 @@ describe("numberOfTransitions", () => {
           .buildResults,
       ),
     ).toBe(2);
+  });
+});
+
+describe("flakinessScore", () => {
+  const CHAR_TO_STATUS: Record<string, Status> = {
+    P: "PASSED",
+    F: "FAILED",
+    S: "SKIPPED",
+    N: "N/A",
+  };
+
+  // Turns a string like "PPPPFFFF" into buildResults (newest build first).
+  const resultsFrom = (pattern: string) =>
+    test(
+      "t",
+      pattern.split("").map((ch) => CHAR_TO_STATUS[ch] ?? "N/A"),
+    ).buildResults;
+
+  it("returns insufficient-data below the minimum number of observed builds", () => {
+    expect(MIN_FLAKINESS_BUILDS).toBe(5);
+    expect(flakinessScore(resultsFrom("PFPF"))).toEqual({
+      status: "insufficient-data",
+      buildsObserved: 4,
+    });
+    expect(flakinessScore(resultsFrom("PPPPP"))).toEqual({
+      status: "scored",
+      score: 0,
+      flips: 0,
+      buildsObserved: 5,
+    });
+  });
+
+  it("scores 0 when a test always passes or always fails", () => {
+    expect(flakinessScore(resultsFrom("PPPPPP"))).toEqual({
+      status: "scored",
+      score: 0,
+      flips: 0,
+      buildsObserved: 6,
+    });
+    expect(flakinessScore(resultsFrom("FFFFFF"))).toEqual({
+      status: "scored",
+      score: 0,
+      flips: 0,
+      buildsObserved: 6,
+    });
+  });
+
+  it("separates a single regression from constant flapping", () => {
+    // Both fail 4 out of 8 builds, so failure count alone cannot tell them apart.
+    // PPPPFFFF flips once (1 / 7 = ~0.143); PFPFPFPF flips every build (7 / 7 = 1).
+    const regression = flakinessScore(resultsFrom("PPPPFFFF"));
+    expect(regression.status).toBe("scored");
+    if (regression.status === "scored") {
+      expect(regression.flips).toBe(1);
+      expect(regression.buildsObserved).toBe(8);
+      expect(regression.score).toBeCloseTo(1 / 7, 5);
+    }
+
+    expect(flakinessScore(resultsFrom("PFPFPFPF"))).toEqual({
+      status: "scored",
+      score: 1,
+      flips: 7,
+      buildsObserved: 8,
+    });
+  });
+
+  it("ignores skipped and not-run builds when counting observed builds", () => {
+    // Dropping S and N leaves "PFPFP" (5 observed builds, 4 flips -> 4 / 4 = 1).
+    // Counting skipped builds would give 4 / 7 instead.
+    expect(flakinessScore(resultsFrom("PSFNPFSP"))).toEqual({
+      status: "scored",
+      score: 1,
+      flips: 4,
+      buildsObserved: 5,
+    });
+
+    // A skipped build in the middle of passes does not break the streak.
+    expect(flakinessScore(resultsFrom("PPPSPP"))).toEqual({
+      status: "scored",
+      score: 0,
+      flips: 0,
+      buildsObserved: 5,
+    });
+  });
+
+  it("handles empty and single-build histories", () => {
+    expect(flakinessScore([])).toEqual({
+      status: "insufficient-data",
+      buildsObserved: 0,
+    });
+    expect(flakinessScore(resultsFrom("F"))).toEqual({
+      status: "insufficient-data",
+      buildsObserved: 1,
+    });
+  });
+
+  it("matches expected scores on multi-build histories", () => {
+    // 7 flips across 15 builds -> 7 / 14 = 0.5
+    expect(flakinessScore(resultsFrom("FFFPFPPPPPFPPFP"))).toEqual({
+      status: "scored",
+      score: 0.5,
+      flips: 7,
+      buildsObserved: 15,
+    });
+
+    // 2 flips across 15 builds -> 2 / 14 = ~0.143
+    const singleSpike = flakinessScore(resultsFrom("PPPPPPPFPPPPPPP"));
+    expect(singleSpike.status).toBe("scored");
+    if (singleSpike.status === "scored") {
+      expect(singleSpike.flips).toBe(2);
+      expect(singleSpike.buildsObserved).toBe(15);
+      expect(singleSpike.score).toBeCloseTo(2 / 14, 5);
+    }
   });
 });
 
