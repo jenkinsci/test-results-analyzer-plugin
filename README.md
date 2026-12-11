@@ -36,7 +36,16 @@ names and custom status colours are set under *Manage Jenkins › System › Tes
 The page follows the Jenkins theme, including dark mode, and adapts to small screens.
 
 ![Dark theme](docs/images/analyzer-dark.png)
+## Flakiness Score
 
+Each individual test can be scored from `0.0` to `1.0` based on how often its result flips between passing and failing:
+
+```text
+score = flips / (builds observed - 1)
+```
+- **Builds observed**: only builds where the test passed or failed are counted. Skipped and `N/A` builds are ignored, matching the **Flips** count.
+- **Minimum history**: at least **5 observed builds** are needed before a score is calculated. Tests with fewer builds report insufficient data instead of `0`, so new tests are not mistaken for stable ones.
+- **Low scores**: a low score means the test rarely changes state, not that it always passes. A test that fails in every build has `0` flips and scores `0.0`. Across 8 builds, `PPPPFFFF` (one regression) has 1 flip and scores `1 / 7` (`~0.14`), while `PFPFPFPF` flips on every build and scores `7 / 7` (`1.0`).
 ## REST API
 
 The data behind the page can be fetched by scripts. Both endpoints live under the job's analyzer
