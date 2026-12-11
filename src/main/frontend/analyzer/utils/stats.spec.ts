@@ -150,6 +150,29 @@ describe("flakinessScore", () => {
     });
   });
 
+  it("follows the configured build result for mixed rerun builds", () => {
+    // With 5 observed builds plus 1 skipped and 1 N/A (denominator = 4):
+    // FAILED_IF_ANY_FAILED records the rerun build as FAILED -> 2 flips (0.5).
+    const failedIfAny = resultsFrom("PPSFNPP");
+    expect(numberOfTransitions(failedIfAny)).toBe(2);
+    expect(flakinessScore(failedIfAny)).toEqual({
+      status: "scored",
+      score: 0.5,
+      flips: 2,
+      buildsObserved: 5,
+    });
+
+    // PASSED_IF_ANY_PASSED records the same rerun build as PASSED -> 0 flips (0).
+    const passedIfAny = resultsFrom("PPSPNPP");
+    expect(numberOfTransitions(passedIfAny)).toBe(0);
+    expect(flakinessScore(passedIfAny)).toEqual({
+      status: "scored",
+      score: 0,
+      flips: 0,
+      buildsObserved: 5,
+    });
+  });
+
   it("handles empty and single-build histories", () => {
     expect(flakinessScore([])).toEqual({
       status: "insufficient-data",
