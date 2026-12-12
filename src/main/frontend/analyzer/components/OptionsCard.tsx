@@ -177,6 +177,14 @@ export function OptionsCard({
               onChange={(showDurations) => onChange({ showDurations })}
             />
             <Checkbox
+              id="tra-show-flakiness"
+              label="Show flakiness score"
+              checked={options.showFlakinessScore}
+              onChange={(showFlakinessScore) =>
+                onChange({ showFlakinessScore })
+              }
+            />
+            <Checkbox
               id="tra-show-not-run"
               label="Show tests that did not run in these builds"
               checked={options.showNotRun}

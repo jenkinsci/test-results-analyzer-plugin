@@ -472,4 +472,64 @@ describe("AnalyzerPage", () => {
       "#3",
     );
   });
+
+  it("shows the flakiness score column for individual tests when enabled", async () => {
+    const data: AnalyzerData = {
+      builds: ["5", "4", "3", "2", "1"],
+      results: [
+        group("p", [
+          group("T", [
+            test("flaky", ["PASSED", "FAILED", "PASSED", "FAILED", "PASSED"]),
+            test("short", ["PASSED", "FAILED", "N/A", "N/A", "N/A"]),
+          ]),
+        ]),
+      ],
+    };
+    const optionsButton = document.createElement("button");
+    const { container, user } = await renderPage(data, { optionsButton });
+    await user.click(screen.getByRole("button", { name: "Expand all" }));
+
+    expect(
+      row(container, "flaky").querySelector(".tra-stat--flakiness"),
+    ).toBeNull();
+
+    await act(async () => optionsButton.click());
+    await user.click(await screen.findByLabelText("Show flakiness score"));
+
+    const packageScore = row(container, "p").querySelector(
+      ".tra-stat--flakiness",
+    );
+    expect(packageScore).toHaveTextContent("—");
+    expect(packageScore).toHaveAttribute(
+      "aria-label",
+      "Flakiness score not applicable",
+    );
+    expect(
+      row(container, "T").querySelector(".tra-stat--flakiness"),
+    ).toHaveTextContent("—");
+
+    const flakyScore = row(container, "flaky").querySelector(
+      ".tra-stat--flakiness",
+    );
+    expect(flakyScore).toHaveTextContent("1.00");
+    expect(flakyScore).not.toHaveClass("tra-stat--flaky");
+    expect(flakyScore).toHaveAttribute("title", "4 flips across 5 builds");
+    expect(flakyScore).toHaveAttribute(
+      "aria-label",
+      "Flakiness score 1.00: 4 flips across 5 builds",
+    );
+
+    const shortScore = row(container, "short").querySelector(
+      ".tra-stat--flakiness",
+    );
+    expect(shortScore).toHaveTextContent("—");
+    expect(shortScore).toHaveAttribute(
+      "title",
+      "Needs at least 5 builds with a pass or fail result (2 ran)",
+    );
+    expect(shortScore).toHaveAttribute(
+      "aria-label",
+      "Flakiness score unavailable: needs at least 5 builds with a pass or fail result (2 ran)",
+    );
+  });
 });
