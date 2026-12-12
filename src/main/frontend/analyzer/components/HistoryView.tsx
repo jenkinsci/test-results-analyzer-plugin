@@ -3,7 +3,9 @@ import { type CSSProperties, memo } from "react";
 import type { BuildResult, Row, StatusLabels } from "../model.ts";
 import { type BuildLabeler, numberLabels } from "../utils/buildLabels.ts";
 import {
+  flakinessScore,
   isNewFailure,
+  MIN_FLAKINESS_BUILDS,
   numberOfTransitions,
   percentPassed,
 } from "../utils/stats.ts";
@@ -27,6 +29,7 @@ interface HistoryViewProps {
   checked: ReadonlySet<number>;
   selecting: boolean;
   showDurations: boolean;
+  showFlakinessScore: boolean;
   labels: StatusLabels;
   buildLabel?: BuildLabeler;
   onToggle: (id: number) => void;
@@ -96,6 +99,7 @@ interface HistoryRowProps {
   expanded: boolean;
   checked: boolean;
   showDurations: boolean;
+  showFlakinessScore: boolean;
   labels: StatusLabels;
   buildLabel: BuildLabeler;
   onToggle: (id: number) => void;
@@ -107,6 +111,7 @@ const HistoryRow = memo(function HistoryRow({
   expanded,
   checked,
   showDurations,
+  showFlakinessScore,
   labels,
   buildLabel,
   onToggle,
@@ -116,10 +121,14 @@ const HistoryRow = memo(function HistoryRow({
   const hasChildren = row.children.length > 0;
   const passed = percentPassed(node.buildResults);
   const transitions = numberOfTransitions(node.buildResults);
+  // Only individual test cases get a flakiness score; package and class rows aggregate multiple tests.
+  const isLeaf = (node.children ?? []).length === 0;
+  const flakiness =
+    showFlakinessScore && isLeaf ? flakinessScore(node.buildResults) : null;
   const className = [
     "tra-row",
     row.level === 0 ? "tra-row--package" : undefined,
-    (node.children ?? []).length === 0 ? "tra-row--leaf" : undefined,
+    isLeaf ? "tra-row--leaf" : undefined,
   ]
     .filter(Boolean)
     .join(" ");
@@ -189,6 +198,25 @@ const HistoryRow = memo(function HistoryRow({
         >
           {transitions}
         </span>
+        {/* Show a dash on group rows and tests with fewer than the minimum number of builds */}
+        {showFlakinessScore &&
+          (flakiness === null ? (
+            <span className="tra-stat tra-stat--flakiness">—</span>
+          ) : flakiness.status === "insufficient-data" ? (
+            <span
+              className="tra-stat tra-stat--flakiness"
+              title={`Needs at least ${MIN_FLAKINESS_BUILDS} builds with a pass or fail result (${flakiness.buildsObserved} ran)`}
+            >
+              —
+            </span>
+          ) : (
+            <span
+              className={`tra-stat tra-stat--flakiness${flakiness.score > 0 ? " tra-stat--flaky" : ""}`}
+              title={`${flakiness.flips} flips across ${flakiness.buildsObserved} builds`}
+            >
+              {flakiness.score.toFixed(2)}
+            </span>
+          ))}
       </div>
 
       <div className={`tra-strip${showDurations ? " tra-strip--values" : ""}`}>
@@ -209,10 +237,12 @@ const HistoryRow = memo(function HistoryRow({
 function HistoryHeader({
   builds,
   showDurations,
+  showFlakinessScore,
   buildLabel,
 }: {
   builds: string[];
   showDurations: boolean;
+  showFlakinessScore: boolean;
   buildLabel: BuildLabeler;
 }) {
   return (
@@ -229,6 +259,14 @@ function HistoryHeader({
         >
           Flips
         </span>
+        {showFlakinessScore && (
+          <span
+            className="tra-stat tra-stat--flakiness"
+            title="Flakiness score from 0 (stable) to 1 (flips every build)"
+          >
+            Flakiness
+          </span>
+        )}
       </div>
       <div className={`tra-strip${showDurations ? " tra-strip--values" : ""}`}>
         {builds.map((build) => {
@@ -257,6 +295,7 @@ export function HistoryView({
   checked,
   selecting,
   showDurations,
+  showFlakinessScore,
   labels,
   buildLabel = numberLabels,
   onToggle,
@@ -281,6 +320,7 @@ export function HistoryView({
         <HistoryHeader
           builds={builds}
           showDurations={showDurations}
+          showFlakinessScore={showFlakinessScore}
           buildLabel={buildLabel}
         />
         {packages
@@ -294,6 +334,7 @@ export function HistoryView({
                   expanded={expanded.has(row.id)}
                   checked={checked.has(row.id)}
                   showDurations={showDurations}
+                  showFlakinessScore={showFlakinessScore}
                   labels={labels}
                   buildLabel={buildLabel}
                   onToggle={onToggle}

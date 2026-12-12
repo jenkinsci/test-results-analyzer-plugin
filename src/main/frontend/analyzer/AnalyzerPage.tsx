@@ -68,6 +68,7 @@ function initialOptions({ defaults }: Bootstrap): Options {
     buildNumbers: "",
     onlyDiffering: false,
     showDurations: defaults.showBuildTime,
+    showFlakinessScore: false,
     showNotRun: false,
     hideConfig: defaults.hideConfigurationMethods,
     line: defaults.showLineGraph,
@@ -339,6 +340,7 @@ export function AnalyzerPage({
               checked={checked}
               selecting={selecting}
               showDurations={options.showDurations}
+              showFlakinessScore={options.showFlakinessScore}
               labels={bootstrap.labels}
               buildLabel={buildLabel}
               onToggle={onToggle}

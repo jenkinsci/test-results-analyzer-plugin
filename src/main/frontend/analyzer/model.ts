@@ -84,6 +84,7 @@ export interface Options {
   /** Show only the tests whose status differs between the builds shown. */
   onlyDiffering: boolean;
   showDurations: boolean;
+  showFlakinessScore: boolean;
   showNotRun: boolean;
   hideConfig: boolean;
   line: boolean;
