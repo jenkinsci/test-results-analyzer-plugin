@@ -201,18 +201,25 @@ const HistoryRow = memo(function HistoryRow({
         {/* Show a dash on group rows and tests with fewer than the minimum number of builds */}
         {showFlakinessScore &&
           (flakiness === null ? (
-            <span className="tra-stat tra-stat--flakiness">—</span>
+            <span
+              className="tra-stat tra-stat--flakiness"
+              aria-label="Flakiness score not applicable"
+            >
+              —
+            </span>
           ) : flakiness.status === "insufficient-data" ? (
             <span
               className="tra-stat tra-stat--flakiness"
               title={`Needs at least ${MIN_FLAKINESS_BUILDS} builds with a pass or fail result (${flakiness.buildsObserved} ran)`}
+              aria-label={`Flakiness score unavailable: needs at least ${MIN_FLAKINESS_BUILDS} builds with a pass or fail result (${flakiness.buildsObserved} ran)`}
             >
               —
             </span>
           ) : (
             <span
-              className={`tra-stat tra-stat--flakiness${flakiness.score > 0 ? " tra-stat--flaky" : ""}`}
+              className="tra-stat tra-stat--flakiness"
               title={`${flakiness.flips} flips across ${flakiness.buildsObserved} builds`}
+              aria-label={`Flakiness score ${flakiness.score.toFixed(2)}: ${flakiness.flips} flips across ${flakiness.buildsObserved} builds`}
             >
               {flakiness.score.toFixed(2)}
             </span>
