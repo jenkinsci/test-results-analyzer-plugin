@@ -532,4 +532,52 @@ describe("AnalyzerPage", () => {
       "Flakiness score unavailable: needs at least 5 builds with a pass or fail result (2 ran)",
     );
   });
+
+  it("ranks most broken and flaky tests according to the selected option", async () => {
+    const data: AnalyzerData = {
+      builds: ["5", "4", "3", "2", "1"],
+      results: [
+        group("p", [
+          group("T", [
+            test("broken", ["FAILED", "FAILED", "FAILED", "FAILED", "FAILED"]),
+            test("flaky", ["PASSED", "FAILED", "PASSED", "FAILED", "PASSED"]),
+          ]),
+        ]),
+      ],
+    };
+    const optionsButton = document.createElement("button");
+    const { container, user } = await renderPage(data, { optionsButton });
+
+    expect(
+      screen.getByRole("heading", { name: "Most broken tests" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Most flaky tests" }),
+    ).not.toBeInTheDocument();
+
+    await act(async () => optionsButton.click());
+    const ranking = await screen.findByLabelText(
+      "Rank broken or flaky tests by",
+    );
+
+    await user.selectOptions(ranking, "flakiness");
+    expect(
+      screen.queryByRole("heading", { name: "Most broken tests" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Most flaky tests" }),
+    ).toBeInTheDocument();
+    const flakySection = container.querySelector("#tra-flaky-tests");
+    expect(flakySection).toHaveTextContent("p.T.flaky");
+    expect(flakySection).toHaveTextContent("1.00 (4/5)");
+    expect(flakySection).not.toHaveTextContent("p.T.broken");
+
+    await user.selectOptions(ranking, "both");
+    expect(
+      screen.getByRole("heading", { name: "Most broken tests" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Most flaky tests" }),
+    ).toBeInTheDocument();
+  });
 });

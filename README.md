@@ -29,7 +29,7 @@ side panel.
 Use **Options** to change the number of builds, or choose **Specific builds** and list build numbers
 and ranges such as `12, 36, 40-53` to compare those builds. Options can also show run times instead
 of results, show tests that did not run in the builds shown, show only the tests whose status differs
-between the builds, hide TestNG configuration methods, change how many most broken tests are listed,
+between the builds, hide TestNG configuration methods, change how many most broken tests are listed, rank broken or flaky tests by failures, flakiness, or both,
 or pick which charts to draw. Defaults, run-time thresholds, custom status
 names and custom status colours are set under *Manage Jenkins › System › Test Results Analyzer*.
 

@@ -5,6 +5,7 @@ import type { Status } from "../model.ts";
 import {
   aggregate,
   aggregateGroups,
+  flakinessTests,
   combinedStatus,
   flakinessScore,
   flattenTree,
@@ -409,5 +410,70 @@ describe("aggregateGroups", () => {
         t.skipped,
       ]),
     ).toEqual(byTest);
+  });
+});
+
+describe("flakinessTests", () => {
+  it("ranks tests by flakiness score and breaks ties by flips, failures and name", () => {
+    const results = [
+      {
+        text: "pkg",
+        buildResults: [],
+        children: [
+          test("steadyFail", [
+            "FAILED",
+            "FAILED",
+            "FAILED",
+            "FAILED",
+            "FAILED",
+          ]),
+          test("shortHistory", ["PASSED", "FAILED", "PASSED", "FAILED"]),
+          test("fourFlipsNineBuilds", [
+            "PASSED",
+            "FAILED",
+            "PASSED",
+            "FAILED",
+            "PASSED",
+            "PASSED",
+            "PASSED",
+            "PASSED",
+            "PASSED",
+          ]),
+          test("twoFlipsFiveBuildsB", [
+            "PASSED",
+            "FAILED",
+            "PASSED",
+            "PASSED",
+            "PASSED",
+          ]),
+          test("twoFlipsFiveBuildsA", [
+            "PASSED",
+            "FAILED",
+            "PASSED",
+            "PASSED",
+            "PASSED",
+          ]),
+          test("alwaysFlips", [
+            "PASSED",
+            "FAILED",
+            "PASSED",
+            "FAILED",
+            "PASSED",
+          ]),
+        ],
+      },
+    ];
+
+    expect(flakinessTests(results, 10).map((t) => [t.name, t.score])).toEqual([
+      ["pkg.alwaysFlips", 1],
+      ["pkg.fourFlipsNineBuilds", 0.5],
+      ["pkg.twoFlipsFiveBuildsA", 0.5],
+      ["pkg.twoFlipsFiveBuildsB", 0.5],
+    ]);
+
+    expect(flakinessTests(results, 2).map((t) => t.name)).toEqual([
+      "pkg.alwaysFlips",
+      "pkg.fourFlipsNineBuilds",
+    ]);
   });
 });
