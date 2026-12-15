@@ -1,4 +1,10 @@
-import type { BuildLabelMode, ChartData, CountBy, Options } from "../model.ts";
+import type {
+  BrokenTestsRanking,
+  BuildLabelMode,
+  ChartData,
+  CountBy,
+  Options,
+} from "../model.ts";
 import { buildNumbersError } from "../utils/builds.ts";
 
 interface OptionsCardProps {
@@ -240,6 +246,29 @@ export function OptionsCard({
               value={options.worstCount}
               onChange={(event) => onChange({ worstCount: event.target.value })}
             />
+            <label
+              className="jenkins-form-label"
+              htmlFor="tra-broken-tests-ranking"
+            >
+              Rank broken or flaky tests by
+            </label>
+            <div className="jenkins-select">
+              <select
+                id="tra-broken-tests-ranking"
+                className="jenkins-select__input"
+                value={options.brokenTestsRanking}
+                onChange={(event) =>
+                  onChange({
+                    brokenTestsRanking: event.target
+                      .value as BrokenTestsRanking,
+                  })
+                }
+              >
+                <option value="failures">Failures</option>
+                <option value="flakiness">Flakiness</option>
+                <option value="both">Both</option>
+              </select>
+            </div>
           </div>
 
           <div className="tra-options__group">

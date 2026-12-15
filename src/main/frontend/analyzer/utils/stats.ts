@@ -302,3 +302,60 @@ export function aggregateGroups(groups: TreeNode[][]): BuildTotals[] {
     (a, b) => Number.parseInt(a.build, 10) - Number.parseInt(b.build, 10),
   );
 }
+
+export interface FlakyTest {
+  name: string;
+  score: number;
+  flips: number;
+  buildsObserved: number;
+  builds: { buildNumber: string; url?: string }[];
+}
+
+/** The test cases with the highest flakiness scores; packages and classes are not counted. */
+export function flakinessTests(
+  results: TreeNode[],
+  limit: number,
+): FlakyTest[] {
+  const flaky: FlakyTest[] = [];
+
+  const visit = (node: TreeNode, path: string) => {
+    const name = path === "" ? node.text : `${path}.${node.text}`;
+    if (node.children && node.children.length > 0) {
+      for (const child of node.children) {
+        visit(child, name);
+      }
+      return;
+    }
+    const result = flakinessScore(node.buildResults);
+    if (result.status !== "scored" || result.score <= 0) {
+      return;
+    }
+    const builds: { buildNumber: string; url?: string }[] = [];
+    for (const build of node.buildResults) {
+      if (build.status === "FAILED") {
+        builds.push({ buildNumber: build.buildNumber, url: build.url });
+      }
+    }
+    flaky.push({
+      name,
+      score: result.score,
+      flips: result.flips,
+      buildsObserved: result.buildsObserved,
+      builds,
+    });
+  };
+
+  for (const node of results) {
+    visit(node, "");
+  }
+
+  return flaky
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.flips - a.flips ||
+        b.builds.length - a.builds.length ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, limit);
+}

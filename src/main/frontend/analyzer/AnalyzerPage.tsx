@@ -12,7 +12,7 @@ import { Charts } from "./components/Charts.tsx";
 import { HistoryView } from "./components/HistoryView.tsx";
 import { SearchIcon } from "./components/icons.tsx";
 import { OptionsCard } from "./components/OptionsCard.tsx";
-import { WorstTests } from "./components/WorstTests.tsx";
+import { FlakyTests, WorstTests } from "./components/WorstTests.tsx";
 import type {
   AnalyzerData,
   Bootstrap,
@@ -28,7 +28,7 @@ import {
   buildRequest,
   differingTests,
 } from "./utils/builds.ts";
-import { flattenTree, worstTests } from "./utils/stats.ts";
+import { flakinessTests, flattenTree, worstTests } from "./utils/stats.ts";
 import {
   chartNodes,
   expandAll,
@@ -75,6 +75,7 @@ function initialOptions({ defaults }: Bootstrap): Options {
     bar: defaults.showBarGraph,
     pie: defaults.showPieGraph,
     worstCount: "10",
+    brokenTestsRanking: "failures",
     chartData: chartData(defaults.chartDataType),
     buildLabel: buildLabelMode(defaults.buildLabel),
     countBy: countBy(defaults.chartCountBy),
@@ -231,6 +232,16 @@ export function AnalyzerPage({
     () => (data ? worstTests(data.results, worstLimit) : []),
     [data, worstLimit],
   );
+  const flaky = useMemo(
+    () => (data ? flakinessTests(data.results, worstLimit) : []),
+    [data, worstLimit],
+  );
+  const showBroken =
+    options.brokenTestsRanking === "failures" ||
+    options.brokenTestsRanking === "both";
+  const showFlaky =
+    options.brokenTestsRanking === "flakiness" ||
+    options.brokenTestsRanking === "both";
   const nodes = useMemo(() => chartNodes(rows, checked), [rows, checked]);
   const tests = useMemo(() => testNodes(rows, checked), [rows, checked]);
   const buildLabel = useMemo(
@@ -368,11 +379,20 @@ export function AnalyzerPage({
         buildLabel={buildLabel}
       />
 
-      {data && (
+      {data && showBroken && (
         <section className="tra-section">
           <h2 className="jenkins-section__title">Most broken tests</h2>
           <div id="tra-worst-tests">
             <WorstTests tests={worst} buildLabel={buildLabel} />
+          </div>
+        </section>
+      )}
+
+      {data && showFlaky && (
+        <section className="tra-section">
+          <h2 className="jenkins-section__title">Most flaky tests</h2>
+          <div id="tra-flaky-tests">
+            <FlakyTests tests={flaky} buildLabel={buildLabel} />
           </div>
         </section>
       )}

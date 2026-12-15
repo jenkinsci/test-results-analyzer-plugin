@@ -43,6 +43,8 @@ export type ChartData = "passfail" | "passrate" | "runtime";
 /** What the pass and fail charts count: test cases, or whole classes or packages. */
 export type CountBy = "tests" | "classes" | "packages";
 
+export type BrokenTestsRanking = "failures" | "flakiness" | "both";
+
 export interface StatusLabels {
   passed: string;
   failed: string;
@@ -92,6 +94,7 @@ export interface Options {
   pie: boolean;
   /** As typed; see worstLimit. */
   worstCount: string;
+  brokenTestsRanking: BrokenTestsRanking;
   chartData: ChartData;
   buildLabel: BuildLabelMode;
   countBy: CountBy;
