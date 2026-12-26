@@ -178,7 +178,7 @@ class AnalyzerPageTest {
     }
 
     /** Saves the global configuration with the given settings over the defaults. */
-    private static void configureGlobally(String overrides) {
+    private static void configureGlobally(String overrides) throws Exception {
         JSONObject form = JSONObject.fromObject("{noOfBuilds: '10', noOfRunsToFetch: 0, showAllBuilds: false,"
                 + " showBuildTime: false, hideConfigurationMethods: false, showLineGraph: true,"
                 + " showBarGraph: true, showPieGraph: true, runTimeLowThreshold: '0.5',"

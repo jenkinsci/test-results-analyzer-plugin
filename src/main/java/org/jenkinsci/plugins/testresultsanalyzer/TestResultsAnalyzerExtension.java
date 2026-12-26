@@ -102,7 +102,12 @@ public class TestResultsAnalyzerExtension extends TransientActionFactory<Job>
         }
 
         @Override
-        public boolean configure(StaplerRequest2 req, JSONObject formData) {
+        public boolean configure(StaplerRequest2 req, JSONObject formData) throws FormException {
+            // Checked before anything is assigned, so that a rejected save changes no setting
+            if (intValidation(formData.optString("noOfRunsToFetch")).kind != FormValidation.Kind.OK) {
+                throw new FormException(
+                        "Test Results Analyzer: \"No. of Runs To Fetch Reports\" must be a number", "noOfRunsToFetch");
+            }
             duplicateTestPolicy = parseDuplicateTestPolicy(formData.optString("duplicateTestPolicy"));
             buildLabel = buildLabel(formData.optString("buildLabel"));
             chartCountBy = chartCountBy(formData.optString("chartCountBy"));
