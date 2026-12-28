@@ -61,10 +61,10 @@
 				</select>
 			</div>
 		</f:entry>
-		<f:entry title="${%Runtime Low Threshold}">
+		<f:entry title="${%Runtime Low Threshold}" field="runTimeLowThreshold">
 			<f:textbox name="runTimeLowThreshold" value="${descriptor.getRunTimeLowThreshold()}" />
 		</f:entry>
-		<f:entry title="${%Runtime High Threshold}">
+		<f:entry title="${%Runtime High Threshold}" field="runTimeHighThreshold">
 			<f:textbox name="runTimeHighThreshold" value="${descriptor.getRunTimeHighThreshold()}" />
 		</f:entry>
 		<f:optionalBlock field="useCustomStatusNames" title="${%Use Custom Names for Passed/Failed/Skipped/NA status}" checked="${descriptor.useCustomStatusNames}">

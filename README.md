@@ -33,6 +33,9 @@ between the builds, hide TestNG configuration methods, change how many most brok
 or pick which charts to draw. Defaults, run-time thresholds, custom status
 names and custom status colours are set under *Manage Jenkins › System › Test Results Analyzer*.
 
+The run-time thresholds are in seconds and split the pie chart of test run times into **Fast** (below the low
+threshold, `0.5` by default), **Slow** (the high threshold or more, `1.0` by default) and **Medium** (in between).
+
 The page follows the Jenkins theme, including dark mode, and adapts to small screens.
 
 ![Dark theme](docs/images/analyzer-dark.png)
