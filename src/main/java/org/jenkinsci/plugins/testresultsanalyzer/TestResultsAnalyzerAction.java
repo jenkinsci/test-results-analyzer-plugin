@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.*;
 import java.util.logging.Logger;
 import jenkins.model.Jenkins;
@@ -448,8 +449,9 @@ public class TestResultsAnalyzerAction extends Actionable implements Action {
             exportBuilder.append(',').append(csvValue(buildNumber.toString()));
         }
         exportBuilder.append(System.lineSeparator());
-        DecimalFormat decimalFormat = new DecimalFormat("#.###");
-        decimalFormat.setRoundingMode(RoundingMode.CEILING);
+        // Read by scripts, so the format must not depend on the locale of the server
+        DecimalFormat decimalFormat = new DecimalFormat("#.###", DecimalFormatSymbols.getInstance(Locale.ROOT));
+        decimalFormat.setRoundingMode(RoundingMode.HALF_UP);
         for (PackageInfo pInfo : packageResults.values()) {
             String packageName = pInfo.getName();
             // loop the classes

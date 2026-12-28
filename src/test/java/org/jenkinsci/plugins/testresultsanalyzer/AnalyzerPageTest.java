@@ -18,6 +18,7 @@ import hudson.tasks.junit.JUnitResultArchiver;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.function.IntFunction;
 import jenkins.model.Jenkins;
 import net.sf.json.JSONArray;
@@ -376,6 +377,26 @@ class AnalyzerPageTest {
         String[] lines = page.getWebResponse().getContentAsString().split(System.lineSeparator());
         assertThat(lines[0], is("\"Package\",\"Class\",\"Test\",\"1\""));
         assertThat(lines[1], is("\"p\",\"T\",\"takes(\"\"a, b\"\")\",\"PASSED\""));
+    }
+
+    @Test
+    void csvRunTimesMatchTheReportedOnesInAnyLocale() throws Exception {
+        FreeStyleProject project = createProject(
+                1,
+                build -> "<testsuite name=\"p.T\"><testcase classname=\"p.T\" name=\"a\" time=\"0.1\"/>"
+                        + "<testcase classname=\"p.T\" name=\"b\" time=\"12.345\"/></testsuite>");
+
+        Locale locale = Locale.getDefault();
+        Locale.setDefault(Locale.GERMANY);
+        try {
+            Page page = j.createWebClient()
+                    .goTo(project.getUrl() + Constants.URL + "/csv?builds=-1&durations=true", "text/csv");
+            String[] lines = page.getWebResponse().getContentAsString().split(System.lineSeparator());
+            assertThat(lines[1], is("\"p\",\"T\",\"a\",\"0.1\""));
+            assertThat(lines[2], is("\"p\",\"T\",\"b\",\"12.345\""));
+        } finally {
+            Locale.setDefault(locale);
+        }
     }
 
     @Test
